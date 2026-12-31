@@ -197,6 +197,12 @@ Keep personal hook configurations, session data, signing credentials, build arti
 - `integrations/`, `scripts/` and `Resources/`: local hooks, build/test scripts, icons and localization.
 - Add regression tests for changes, run `make test`, and validate on target hardware. Keep both languages and MIT attribution current. Forks should use independent bundle IDs, release sources and branding; never reuse private signing keys.
 
+## Support the developer <a id="support"></a>
+
+GlowLogoStudio remains free and open source. If it helps you, consider [voluntary custom-amount support on Afdian](https://afdian.com/a/kevin1996) for ongoing development and maintenance. Sponsorship does not restrict or unlock any features; creator verification and payment availability are determined by Afdian.
+
+A GitHub star, issue report, code contribution, or sharing the project is equally appreciated. Thank you for your support!
+
 ## Credits and license
 
 GlowLogoStudio is an independent derivative of [Ark0N/LogoLight](https://github.com/Ark0N/LogoLight) under the MIT License, pinned to commit [5572bd8](https://github.com/Ark0N/LogoLight/tree/5572bd8c88ab1a380ed026c198a3ca1270f2e40c) (upstream version 1.4.1). Thanks to its author and contributors for the original hardware research, lighting engine and application framework.

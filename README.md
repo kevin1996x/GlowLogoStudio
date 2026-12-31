@@ -197,6 +197,12 @@ v1.0.1 原生验证：383 项 Swift、8 项 Python 测试全部通过，双语�
 - `integrations/`、`scripts/`：本地 Hook、构建与测试；`Resources/` 为图标和本地化。
 - 新特性先增加回归测试，运行 `make test` 并在目标设备验证；保持双语文档一致，保留 MIT 许可及上游署名。分叉项目应选独立 Bundle ID、发布源及品牌，不能沿用未经许可的签名密钥。
 
+## 赞助开发者 <a id="support"></a>
+
+GlowLogoStudio 始终免费开源。如果它对你的工作有帮助，欢迎[在爱发电自选金额赞助](https://afdian.com/a/kevin1996)，自愿支持项目的后续开发和维护。赞助不会限制或解锁任何功能，创作者认证及付款可用状态以爱发电页面为准。
+
+即使不赞助，也欢迎给仓库点 Star、反馈问题、提交代码或分享项目。感谢每一份支持！
+
 ## 致谢与许可证
 
 GlowLogoStudio 是独立衍生项目，基于 [Ark0N/LogoLight](https://github.com/Ark0N/LogoLight) 的 MIT 许可源码，固定基线为 [5572bd8](https://github.com/Ark0N/LogoLight/tree/5572bd8c88ab1a380ed026c198a3ca1270f2e40c)（上游版本 1.4.1）。保留原始硬件控制、灯效及框架，感谢原作者和贡献者。
