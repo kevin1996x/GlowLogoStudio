@@ -1,0 +1,38 @@
+# SwiftPM, Xcode and generated build outputs
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+build/
+dist/
+*.app/
+*.appex/
+*.dSYM/
+*.build-lock/
+.glowlogostudio-stage.*/
+
+# Local tooling, macOS and Python caches
+.DS_Store
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Personal configuration, local task signals and signing credentials
+.codex/
+.claude/
+agent-events/
+.env
+.env.*
+!.env.example
+*.p12
+*.pfx
+*.mobileprovision
+*.provisionprofile
+*.key
+*.pem
+
+# Separate optional signed-updater SwiftPM output
+.build-sparkle/

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>zh-Hans</string>
+	<key>CFBundleLocalizations</key>
+	<array><string>zh-Hans</string><string>en</string></array>
+	<key>CFBundleExecutable</key>
+	<string>LogoLight</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(BUNDLE_ID)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>GlowLogoStudio</string>
+	<key>CFBundleDisplayName</key>
+	<string>GlowLogoStudio</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(BUILD_NUMBER)</string>
+	<key>LogoStudioGitHubRepository</key>
+	<string></string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>LogoLightStepsAsideForCodeman</key>
+	<integer>1</integer>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>With the Sound effect on, GlowLogoStudio listens to the sound your Mac plays so the Apple logo can glow with it. Nothing is recorded or kept.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>When you choose microphone input in Sound settings, GlowLogoStudio analyzes sound levels and bass beats to animate the logo. Nothing is recorded or stored.</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>Copyright © 2026 Ark0N. Not affiliated with Apple Inc.</string>
+</dict>
+</plist>

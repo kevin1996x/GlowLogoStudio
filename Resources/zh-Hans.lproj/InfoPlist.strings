@@ -1,0 +1,2 @@
+"NSAudioCaptureUsageDescription" = "启用声音联动后，GlowLogoStudio 读取 Mac 播放的声音以改变 Logo 灯光。不保存音频。";
+"NSMicrophoneUsageDescription" = "仅在你选择麦克风作为声音输入且启用声音联动时，GlowLogoStudio 分析即时音量和低频节拍，不录制、不保存、不上传音频。";

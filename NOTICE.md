@@ -1,0 +1,15 @@
+# Attribution
+
+GlowLogoStudio is a modified derivative of **[LogoLight](https://github.com/Ark0N/LogoLight)** by Ark0N, originally distributed under the MIT License. The baseline for this work is LogoLight 1.4.1, commit [`5572bd8c88ab1a380ed026c198a3ca1270f2e40c`](https://github.com/Ark0N/LogoLight/tree/5572bd8c88ab1a380ed026c198a3ca1270f2e40c).
+
+The original copyright and full license text are included unchanged in [LICENSE](LICENSE). The upstream hardware controller, animation engine, test infrastructure, and original icon generator's canvas/layout are included under that license. See [docs/COMPARISON.md](docs/COMPARISON.md) for the changes made in GlowLogoStudio.
+
+The upstream project is separate and can be obtained from its own repository. GlowLogoStudio is not affiliated with or endorsed by Ark0N, Apple, Backglow, OpenAI, Anthropic, or Codeman. Third-party names identify relevant compatibility or the source of retained functionality; they do not imply affiliation. The v0.8.7 luminous L and sparkle app icon is distinct GlowLogoStudio artwork built using the retained MIT-licensed canvas/layout generator. It deliberately avoids Apple's official logo as the app icon.
+
+## Optional dependency and trademark status
+
+Default local builds contain no third-party binary updater. Optional signed distributions use the pinned official [Sparkle 2.11.2](https://github.com/sparkle-project/Sparkle/releases/tag/2.11.2) archive, with its complete [license and bundled-component notices](https://github.com/sparkle-project/Sparkle/blob/2.11.2/LICENSE) copied into the application. System SF Symbols are provided by macOS at runtime; they are not independently licensed assets in this repository.
+
+GlowLogoStudio is the chosen independent product name, with an original luminous L and sparkle application icon and no Apple symbol in its product name. The live hardware-light preview for home, Morse and AI intentionally depicts the compatible device using the macOS-provided Apple symbol  not as the application icon, brand, or endorsement. Its use may still be subject to Apple’s guidelines and requires separate review for third-party use, especially commercial distribution. Apple, Mac and MacBook Pro are trademarks of Apple Inc. Descriptive compatibility references are not affiliation or endorsement. The [Apple third-party guidelines](https://www.apple.com/legal/intellectual-property/guidelinesfor3rdparties.html) and [USPTO clearance guidance](https://www.uspto.gov/trademarks/search/comprehensive-clearance-search-similar-trademarks) remain relevant. Initial public web and repository searches did not identify an exact-name software match; they are not a formal trademark clearance. See [release review](docs/RELEASE-REVIEW.md).
+
+The old private development bundle identifier, preference keys and local agent-events directory are intentionally preserved to maintain compatibility with existing installs and configured Hooks. They are internal migration identifiers, not the product name.

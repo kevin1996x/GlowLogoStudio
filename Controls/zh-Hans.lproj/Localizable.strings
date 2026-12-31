@@ -1,0 +1,32 @@
+"GlowLogoStudio" = "GlowLogoStudio";
+"Turns the logo on the back of the lid on or off." = "开启或关闭 MacBook 背面的 Logo 灯光。";
+"Turn GlowLogoStudio On or Off" = "打开或关闭 GlowLogoStudio 灯光";
+"Turns the logo on the back of the lid on or off, through GlowLogoStudio." = "通过 GlowLogoStudio 开启或关闭 Logo 灯光。";
+"GlowLogoStudio did not respond. Open GlowLogoStudio and try again." = "GlowLogoStudio 无响应。请先打开 GlowLogoStudio 再试一次。";
+"GlowLogoStudio is busy. Try again in a moment." = "GlowLogoStudio 正忙，请稍后再试。";
+"This Mac has no illuminated logo." = "此 Mac 不支持发光 Logo。";
+
+"AI agent" = "AI 联动";
+"GlowLogoStudio brightness" = "GlowLogoStudio 亮度";
+"Cycle 10%, 25%, 50%, 75%, 100%, then current battery level. AI-controlled or power-managed brightness is locked." = "循环亮度 10%、25%、50%、75%、100%、跟随电量。AI 或智能省电接管时锁定。";
+"Smart power" = "省电";
+"Brightness is limited by Smart power or Pause lighting. Open GlowLogoStudio to see the reason and adjust the active setting." = "亮度受智能省电或临时暂停限制。请打开 GlowLogoStudio 查看原因并调整对应设置。";
+"Cycle logo brightness" = "切换 Logo 亮度";
+"Change the brightness preset or follow battery level without switching the logo on." = "切换亮度档或跟随电量，不自动打开灯光。";
+"Battery" = "电量";
+"AI controls brightness. Switch to another lighting mode to adjust it." = "亮度由 AI 联动控制，切换其他灯光模式后可调整。";
+"GlowLogoStudio lighting mode" = "GlowLogoStudio 灯效";
+"Cycle logo lighting mode" = "切换 Logo 灯效";
+"Steady" = "常亮";
+"Breathe" = "呼吸";
+"Pulse" = "脉冲";
+"Heartbeat" = "心跳";
+"Sound" = "声音";
+"Morse code" = "摩尔斯电码";
+"Open the latest GlowLogoStudio version to use this control." = "请退出旧版并打开最新版 GlowLogoStudio。";
+
+"Double Flash" = "双闪";
+"Lighthouse" = "灯塔";
+"Candle" = "烛光";
+"Cycle Steady, Breathe, Pulse, Heartbeat, Double Flash, Lighthouse, Candle and AI agent. Sound and Morse are available in the app." = "循环常亮、呼吸、脉冲、心跳、双闪、灯塔、烛光、AI 联动。声音与摩尔斯电码在应用中选择。";
+"Choose the next lighting mode without requesting audio permission." = "切换至下一个灯光模式，不申请音频权限。";
