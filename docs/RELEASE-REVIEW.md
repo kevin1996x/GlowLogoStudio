@@ -11,7 +11,7 @@
 | 电源策略启动 | 恢复动画前预计算限制，避免启动不应开始的声音采集；模拟回归覆盖抑制、恢复。 / Apply initial policy before animation or sound capture. |
 | 更新元数据 | 禁止重定向，响应流最多 2 MB，固定发布源。 / Reject redirects, bound streaming response, pinned repository. |
 | Control Center IPC | 拒绝带负载的请求、未知请求与非法回复；兼容旧版本协议。非认证的本机信号，不是同一登录用户的安全边界。 / Reject payloads and malformed replies; preserve legacy protocol. |
-| 可选 Sparkle 更新 | 固定官方 2.11.2 SDK 归档 SHA-256；使用私有暂存目录；仅 release 和 Developer ID Application；签名 feed、解包前验证、绑定 bundle ID，禁止验证降级和解包前密钥轮换。 / Pinned SDK, release build, required signing and strict validation. |
+| 可选 Sparkle 更新 | 固定官方 2.11.2 SDK 归档 SHA-256；使用私有暂存目录；仅 release，Developer ID Application 或显式完整包 EdDSA ad-hoc；签名 feed、解包前验证、绑定 bundle ID，禁止验证降级和解包前密钥轮换。 / Pinned SDK, release build, required signing and strict validation. |
 | 权限与隐私 | 默认 App 无管理员命令回退、无 Sparkle 框架，公开版仅配置官方 GitHub 发布源；声音不写入录音文件，AI 状态不含聊天内容。 / No privileged fallback, no bundled updater; public build has the official repository configured for optional release checks. |
 | 可维护性 | 两类安全本地文件读操作归一；中英文 README、构建、架构和变更记录同步。 / Shared reader and aligned documentation. |
 
@@ -32,5 +32,5 @@ This is a preliminary name search, not a legal opinion or worldwide trademark cl
 ### Public release gates / 正式发布前
 - Review name and symbol usage, especially before commercial distribution. The public release uses the selected independent brand, pinned repository and stable identifiers.
 - Verify actual LED, UI, Control Center, permissions and upgrade behavior on a supported Mac.
-- Developer ID signature, notarization and signed update flow remain not enabled. Validate these separately before enabling automatic installation; review current dependency advisories.
+- 1.0.1 integrates EdDSA signed updates; Developer ID and notarization remain unavailable. The local isolated update tested download, install and restart; production HTTPS publication and physical hardware migration remain unverified. Review current dependency advisories before each release.
 - Retain licenses, published hashes, security reporting channel and source distribution. Retain the published source, release hash and reporting channel.

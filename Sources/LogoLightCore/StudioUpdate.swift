@@ -83,6 +83,20 @@ public enum StudioUpdateResult: Equatable, Sendable {
     }
 }
 
+/// Automatic installation always implies automatic checking. Legacy checking
+/// permission does not grant permission to install updates.
+public struct StudioUpdatePreferences: Equatable, Sendable {
+    public let checks: Bool
+    public let installs: Bool
+    public init(checks: Bool, installs: Bool) {
+        self.checks = checks || installs
+        self.installs = installs
+    }
+    public static func migrate(legacyChecks: Bool) -> Self {
+        Self(checks: legacyChecks, installs: false)
+    }
+}
+
 public enum StudioUpdateSchedule {
     public static func isDue(enabled: Bool, configured: Bool, last: Date?, now: Date) -> Bool {
         guard enabled, configured else { return false }

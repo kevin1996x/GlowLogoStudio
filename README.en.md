@@ -8,7 +8,7 @@ English · [简体中文](README.md)
 
 GlowLogoStudio is a local macOS menu bar utility for MacBook Pro models with a physically illuminated Apple logo. Control brightness and effects, or let the logo respond to local AI coding activity, battery state, charging, and sound.
 
-> **v1.0.0 · First GitHub release.** Ad-hoc signed, not Developer ID signed or notarized by Apple; no Homebrew channel.
+> **v1.0.1 · Stable release.** Includes EdDSA-verified automatic installation via Sparkle. Ad-hoc signed, not Apple notarized.
 
 <img src="docs/previews/menu-controls-en-dark.png" width="320" alt="GlowLogoStudio lighting modes and settings menu excerpt">
 
@@ -23,13 +23,13 @@ GlowLogoStudio is a local macOS menu bar utility for MacBook Pro models with a p
 | Smart power management | Optional quiet-hour dimming, battery-power cap, low-battery suppression and lock-screen pause |
 | Sound response | System audio or microphone; volume response, bass-onset detection (approximately 30–180 Hz), adjustable sensitivity |
 | Control Center | Logo toggle, lighting mode cycle (including AI), brightness cycle |
-| Version management | Check for updates, automatic update settings and About; no requests without an official release source |
+| Version management | Check for updates, daily checks, optional signed automatic installation and About; offline by default |
 | Timed pause | Darken for 10/30/60/120 minutes or a custom 1–1440 minutes, then resume without changing the switch or mode |
 | Personalization | Hide the menu bar icon, compact menu, Simplified Chinese by default or English after relaunch, launch at login, optional lid-closed lighting under supported conditions |
 
 GlowLogoStudio builds on [Ark0N/LogoLight](https://github.com/Ark0N/LogoLight), inheriting its hardware interface and core lighting effects. Its main additions are customizable four-state AI lighting, power-saving policies, expanded sound response, a compact bilingual menu and additional Control Center shortcuts. See the [feature comparison](docs/COMPARISON.md).
 
-[Download v1.0.0](https://github.com/gaoxinkevin/GlowLogoStudio/releases/tag/v1.0.0) · [Changelog](CHANGELOG.md).
+[Download v1.0.1](https://github.com/kevin1996x/GlowLogoStudio/releases/tag/v1.0.1) · [Changelog](CHANGELOG.md).
 
 ## Quick start
 
@@ -49,10 +49,10 @@ GlowLogoStudio uses undocumented CoreBrightness APIs. macOS updates may break co
 
 | Release asset | Contents |
 | :--- | :--- |
-| [`GlowLogoStudio-1.0.0.zip`](https://github.com/gaoxinkevin/GlowLogoStudio/releases/download/v1.0.0/GlowLogoStudio-1.0.0.zip) | Full app including the macOS Control Center extension |
-| [`GlowLogoStudio-1.0.0-source.zip`](https://github.com/gaoxinkevin/GlowLogoStudio/releases/download/v1.0.0/GlowLogoStudio-1.0.0-source.zip) | Source, build scripts and documentation for review and development |
+| [`GlowLogoStudio-1.0.1.zip`](https://github.com/kevin1996x/GlowLogoStudio/releases/download/v1.0.1/GlowLogoStudio-1.0.1.zip) | Full app including the macOS Control Center extension |
+| [`GlowLogoStudio-1.0.1-source.zip`](https://github.com/kevin1996x/GlowLogoStudio/releases/download/v1.0.1/GlowLogoStudio-1.0.1-source.zip) | Source, build scripts and documentation for review and development |
 
-Download the full ZIP from this project's [GitHub Releases](https://github.com/gaoxinkevin/GlowLogoStudio/releases), extract it, and drag `GlowLogoStudio-1.0.0.app` into Applications. Quit other logo-control apps, then launch GlowLogoStudio.
+Download the full ZIP from this project's [GitHub Releases](https://github.com/kevin1996x/GlowLogoStudio/releases), extract it, and drag `GlowLogoStudio.app` into Applications. Quit other logo-control apps, then launch GlowLogoStudio.
 
 **First launch:** This version is not notarized by Apple. If macOS reports an unidentified developer or missing notarization, only after verifying the source and file integrity and accepting the risks, follow [Apple's official instructions](https://support.apple.com/en-us/102445): attempt to open the app, then select System Settings → Privacy & Security → Open Anyway and confirm the per-app exception. If macOS reports malware, a damaged download, or a managed-device policy restriction, stop and investigate. Do not disable Gatekeeper or SIP or remove quarantine attributes. If you prefer not to accept the risk, review and build from source locally.
 
@@ -64,14 +64,14 @@ On a Mac, from the project root:
 
 ```sh
 make app
-open build/GlowLogoStudio-1.0.0-MenuBar.app
+open build/GlowLogoStudio-MenuBar.app
 ```
 
 For the optional Control Center extension, use:
 
 ```sh
 make controls
-open build/GlowLogoStudio-1.0.0.app
+open build/GlowLogoStudio.app
 ```
 
 Both use local ad-hoc signing by default. The build does not install or overwrite your existing app. Quit other logo-controlling utilities before running either build, and run only one variant at a time. See the [build guide](docs/BUILD.md) for toolchain, signing, updates, and troubleshooting.
@@ -82,6 +82,8 @@ Click the GlowLogoStudio menu bar icon to open controls; Option-click it for a q
 
 - **Pause lighting:** choose 10, 30, 60 or 120 minutes, or enter a custom whole-minute duration from 1 to 1440. The deadline counts elapsed sleep time; Resume now or expiry re-evaluates other restrictions. The pause is local to the current app run. The Control Center toggle continues to represent the logical switch.
 - **Hide icon:** choose More settings → Hide menu bar icon and confirm. Background launches retain the hidden choice. Reopen the already running app to restore the icon; if the app is not running, launch it and open it again. This recovery path still needs testing on the target Mac.
+
+In this release, native checkmarks in More settings reflect the saved automatic-update, launch-at-login, and hide-icon settings. A dash indicates pending system login-item approval. Disabling a setting or restoring the icon clears its checkmark.
 
 ## Lighting modes
 
@@ -158,7 +160,7 @@ See [security and privacy](SECURITY.md).
 
 ## Updates
 
-More settings → Check for updates / Automatic updates / About. The full v1.0.0 GitHub Release build is configured with this project's official repository. You can check stable releases manually or opt into daily notifications, then visit Releases to download the update yourself. It does not automatically download or install updates. Default source builds have no repository configured, perform no network update checks, and do not check LogoLight releases. Signed Sparkle updates require a signed appcast, public key, Developer ID signing, notarization and actual upgrade validation; not enabled in this release. See the [update publishing guide](docs/UPDATES.md).
+More settings → Check for updates / Automatic updates / About. The full v1.0.0 GitHub Release build is configured with this project's official repository. You can check stable releases manually or opt into daily notifications, then visit Releases to download the update yourself. It does not automatically download or install updates. Default source builds have no repository configured, perform no network update checks, and do not check LogoLight releases. Full 1.0.1 includes Sparkle 2.11.2: opt into daily checks and separately automatic downloading and installation of EdDSA-authenticated releases, normally on quit. Both default to off; previous check-only consent does not grant installation permission. Online upgrades require the signed feed and a newer signed release. Unnotarized apps may still require macOS approval. See the [update publishing guide](docs/UPDATES.md).
 
 ## FAQ
 
@@ -178,7 +180,7 @@ make test-portable  # Linux / macOS: Python hooks and static build checks
 make test           # macOS: portable checks plus Swift tests
 ```
 
-v1.0.0 native validation: all 382 Swift and 8 Python tests passed, along with bilingual UI smoke checks. See [validation](docs/VALIDATION.md) and the [release-candidate code and security review](docs/RELEASE-REVIEW.md).
+v1.0.1 native validation: all 383 Swift and 8 Python tests passed, along with bilingual UI smoke checks. See [validation](docs/VALIDATION.md) and the [release-candidate code and security review](docs/RELEASE-REVIEW.md).
 
 Physical LED effects, icon recovery, real audio and Control Center interaction still require live testing. See the [validation record](docs/VALIDATION.md).
 

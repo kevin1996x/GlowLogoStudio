@@ -1,5 +1,29 @@
 import AppKit
 import LogoLightCore
+#if STUDIO_SIGNED_UPDATER
+import Sparkle
+#endif
+
+// Read-only release diagnostic: verifies the actual packaged updater can be
+// loaded, without creating AppKit controllers, reading preferences or networking.
+if CommandLine.arguments.contains("--studio-update-diagnose") {
+    #if STUDIO_SIGNED_UPDATER
+    let info = Bundle.main.infoDictionary ?? [:]
+    let loaded = NSClassFromString("SPUUpdater") != nil
+    let configured = (info["SUFeedURL"] as? String)?.hasPrefix("https://") == true
+        && (info["SUPublicEDKey"] as? String).flatMap { Data(base64Encoded: $0) }?.count == 32
+        && info["SURequireSignedFeed"] as? Bool == true
+        && info["SURequireFeedBundleIdentifier"] as? Bool == true
+        && info["SUVerifyUpdateBeforeExtraction"] as? Bool == true
+        && info["SUAllowsPackageUpdates"] as? Bool == false
+        && info["SUAllowsKeyRotationBeforeExtraction"] as? Bool == false
+    print("sparkleLoaded=\(loaded) signedFeedConfigured=\(configured)")
+    exit(loaded && configured ? 0 : 2)
+    #else
+    print("sparkleLoaded=false signedFeedConfigured=false")
+    exit(2)
+    #endif
+}
 
 // Local hardware read-only verification, prior to creating AppKit/UI or any controller.
 if CommandLine.arguments.contains("--studio-diagnose") {

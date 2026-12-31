@@ -5,9 +5,10 @@ cd "$(dirname "$0")/.."
 . scripts/build-common.sh
 
 require_macos
+STUDIO_VARIANT=menu-bar
 load_build_metadata
 require_sdk
-prepare_stage "${STUDIO_APP_PATH:-build/GlowLogoStudio-${VERSION}-MenuBar.app}"
+prepare_stage "${STUDIO_APP_PATH:-build/GlowLogoStudio-MenuBar.app}"
 build_host "${STUDIO_CONFIGURATION:-debug}"
 
 echo "==> Signing menu-bar app"

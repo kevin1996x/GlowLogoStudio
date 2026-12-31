@@ -1,5 +1,11 @@
 # Changelog / 版本变更
 
+## 1.0.1 (build 28) — 签名自动更新 / Signed automatic updates
+
+- 自动更新、开机启动、隐藏菜单栏图标显示实际选中状态对勾；待系统授权的开机启动显示待确认状态。 / Native preference state indicators.
+- 正式应用内部名称不含版本号，ZIP 仍以版本号区分；仓库配置准备同步新 GitHub 用户名。 / Unversioned app bundle name, versioned archive, canonical repo for subsequent releases.
+- 集成 Sparkle 2.11.2 EdDSA 签名自动下载与安装（默认关闭），旧检查偏好迁移。 / Opt-in signed automatic installation.
+
 ## 1.0.0 (build 26) — First GitHub release / 首次公开发布
 
 - 首次发布完整 ARM64 macOS 应用及源码，配备三项控制中心控件、十种模式、四状态 AI 联动和智能省电。 / First public full ARM64 application and source release.

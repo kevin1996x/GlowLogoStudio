@@ -70,8 +70,8 @@ assert json.loads((ROOT / "Controls/const_extract_protocols.json").read_text())
 
 print(f"Package templates OK: GlowLogoStudio {version} (build {build_number}); host and extension IDs match.")
 # The full app receives the standard name; menu-bar-only remains distinguishable.
-assert 'prepare_stage "${STUDIO_APP_PATH:-build/GlowLogoStudio-${VERSION}.app}"' in (ROOT / "scripts/build-studio-controls.sh").read_text(), "Full app must not have a ControlCenter suffix"
-assert 'prepare_stage "${STUDIO_APP_PATH:-build/GlowLogoStudio-${VERSION}-MenuBar.app}"' in (ROOT / "scripts/build-studio.sh").read_text(), "Menu-bar-only build must not occupy the full app's name"
+assert 'prepare_stage "${STUDIO_APP_PATH:-build/GlowLogoStudio.app}"' in (ROOT / "scripts/build-studio-controls.sh").read_text(), "Full app must not have a ControlCenter suffix"
+assert 'prepare_stage "${STUDIO_APP_PATH:-build/GlowLogoStudio-MenuBar.app}"' in (ROOT / "scripts/build-studio.sh").read_text(), "Menu-bar-only build must not occupy the full app's name"
 print("Default bundle names verified: full app standard, menu-only distinct.")
 
 
@@ -122,6 +122,10 @@ for arguments, success in [
     ("STUDIO_UPDATE_FEED_URL=https://github.com/owner/repo/appcast.xml", False),
     ("STUDIO_SPARKLE_SDK=/tmp/unverified-sdk", False),
     ("STUDIO_SPARKLE_ARCHIVE=/tmp/not-verified.tar.xz", False),
+    ("STUDIO_ADHOC_SIGNED_UPDATES=1", False),
+    ("STUDIO_ADHOC_SIGNED_UPDATES=unexpected", False),
+    ("STUDIO_ADHOC_SIGNED_UPDATES=1; STUDIO_VARIANT=menu-bar; STUDIO_GITHUB_REPOSITORY=owner/repo; STUDIO_SPARKLE_ARCHIVE=/tmp/fake; STUDIO_UPDATE_FEED_URL=https://raw.githubusercontent.com/owner/repo/main/updates/control-center.xml", False),
+    ("STUDIO_ADHOC_SIGNED_UPDATES=1; STUDIO_VARIANT=controls; STUDIO_GITHUB_REPOSITORY=owner/repo; STUDIO_SPARKLE_ARCHIVE=/tmp/fake; STUDIO_UPDATE_FEED_URL=http://127.0.0.1:18765/appcast.xml", False),
 ]:
     result = subprocess.run(
         ["sh", "-ec", ". scripts/build-common.sh; " + arguments + "; load_build_metadata"],

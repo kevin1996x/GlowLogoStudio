@@ -8,7 +8,7 @@
 
 GlowLogoStudio 是一款面向具有实体发光 Apple Logo 的 MacBook Pro 的本地 macOS 菜单栏工具。在控制亮度和灯效之外，你可以让 Logo 随 AI 编程任务、电量、充电状态和声音变化。
 
-> **v1.0.0 · 首次 GitHub 发布**　本版采用 ad-hoc 签名，未经 Developer ID 签名和 Apple 公证；暂无 Homebrew 渠道。
+> **v1.0.1 · 正式版**　集成 Sparkle 签名自动安装；采用 ad-hoc 签名，未经 Apple 公证。
 
 <img src="docs/previews/menu-controls-dark.png" width="320" alt="GlowLogoStudio 灯效及设置菜单（节选）">
 
@@ -23,13 +23,13 @@ GlowLogoStudio 是一款面向具有实体发光 Apple Logo 的 MacBook Pro 的�
 | 智能省电 | 夜间限亮、电池供电亮度上限、低电量熄灯、锁屏暂停，均可独立开启 |
 | 声音响应 | 系统音频或麦克风；音量、低频起音检测（约 30–180 Hz），可调灵敏度 |
 | 控制中心 | Logo 开关、灯光模式循环（含 AI 联动）、亮度循环 |
-| 版本管理 | 检查更新、自动更新设置、关于；发布源未配置时不会联网 |
+| 版本管理 | 检查更新、每日自动检查、可选签名自动安装、关于；默认不联网 |
 | 临时暂停 | 10/30/60/120 分钟或自定义 1–1440 分钟熄灯，到期或手动恢复，保留主开关与当前模式 |
 | 个性化 | 可隐藏菜单栏图标、紧凑菜单、简体中文默认 / English 可选（重启生效）、登录时启动、满足条件时合盖发光 |
 
 本项目基于 [Ark0N/LogoLight](https://github.com/Ark0N/LogoLight)。底层硬件接口、基础灯效和部分功能继承自上游，四状态 AI 联动、智能省电、扩展声音模式、紧凑双语界面及额外控制中心控件是 GlowLogoStudio 的主要扩展。详见 [与 LogoLight 的对比](docs/COMPARISON.md)。
 
-[下载 v1.0.0](https://github.com/gaoxinkevin/GlowLogoStudio/releases/tag/v1.0.0) · [版本变更](CHANGELOG.md)。
+[下载 v1.0.1](https://github.com/kevin1996x/GlowLogoStudio/releases/tag/v1.0.1) · [版本变更](CHANGELOG.md)。
 
 ## 快速开始
 
@@ -49,10 +49,10 @@ GlowLogoStudio 是一款面向具有实体发光 Apple Logo 的 MacBook Pro 的�
 
 | Release 附件 | 内容 |
 | :--- | :--- |
-| [`GlowLogoStudio-1.0.0.zip`](https://github.com/gaoxinkevin/GlowLogoStudio/releases/download/v1.0.0/GlowLogoStudio-1.0.0.zip) | 完整应用，含 macOS 控制中心扩展 |
-| [`GlowLogoStudio-1.0.0-source.zip`](https://github.com/gaoxinkevin/GlowLogoStudio/releases/download/v1.0.0/GlowLogoStudio-1.0.0-source.zip) | 源码、构建脚本和开发文档；供审阅与二次开发 |
+| [`GlowLogoStudio-1.0.1.zip`](https://github.com/kevin1996x/GlowLogoStudio/releases/download/v1.0.1/GlowLogoStudio-1.0.1.zip) | 完整应用，含 macOS 控制中心扩展 |
+| [`GlowLogoStudio-1.0.1-source.zip`](https://github.com/kevin1996x/GlowLogoStudio/releases/download/v1.0.1/GlowLogoStudio-1.0.1-source.zip) | 源码、构建脚本和开发文档；供审阅与二次开发 |
 
-从本项目的 [GitHub Releases](https://github.com/gaoxinkevin/GlowLogoStudio/releases) 下载完整版 ZIP，解压并将 `GlowLogoStudio-1.0.0.app` 拖入「应用程序」。先退出其他 Logo 控制应用，再打开 GlowLogoStudio。
+从本项目的 [GitHub Releases](https://github.com/kevin1996x/GlowLogoStudio/releases) 下载完整版 ZIP，解压并将 `GlowLogoStudio.app`拖入「应用程序」。先退出其他 Logo 控制应用，再打开 GlowLogoStudio。
 
 **首次启动：** 此版本尚未经过 Apple 公证。若出现无法验证开发者或未公证提示，仅在确认下载来源可信、文件 SHA-256 与 Release 附带的校验文件一致且理解风险后，参照 [Apple 官方说明](https://support.apple.com/zh-cn/102445)，尝试打开应用后进入「系统设置 → 隐私与安全性 → 仍要打开」，按提示确认单个应用的例外。若系统报告恶意软件、文件损坏或设备管理禁止安装，请停止并核实，不要关闭 Gatekeeper、SIP 或删除隔离属性。不愿接受风险可选择审阅源码后本地构建。
 
@@ -64,14 +64,14 @@ GlowLogoStudio 是一款面向具有实体发光 Apple Logo 的 MacBook Pro 的�
 
 ```sh
 make app
-open build/GlowLogoStudio-1.0.0-MenuBar.app
+open build/GlowLogoStudio-MenuBar.app
 ```
 
 如需完整的三个控制中心控件（推荐），执行：
 
 ```sh
 make controls
-open build/GlowLogoStudio-1.0.0.app
+open build/GlowLogoStudio.app
 ```
 
 两者默认采用本地 ad-hoc 签名，不会自动安装或覆盖旧版。请先退出其他 Logo 控制软件，只运行其中一个版本。完整工具链、签名验证、升级和问题排查见 [构建指南](docs/BUILD.md)。
@@ -82,6 +82,8 @@ open build/GlowLogoStudio-1.0.0.app
 
 - **临时暂停灯光**：主菜单中选 10、30、60、120 分钟，或输入 1–1440 分钟的整数自定义时长。到期或选「立即恢复」会重新评估当前设置；暂停只在本次应用运行期间有效，退出应用后清除。睡眠时间计入暂停期限。控制中心开关显示逻辑开关而非临时发光状态。
 - **隐藏图标**：在更多设置 → 隐藏菜单栏图标中确认；隐藏不等于退出应用。后台启动保留隐藏状态。再次打开已经运行的 GlowLogoStudio 可恢复；如果尚未运行，则先启动、再打开一次。该恢复入口需要在目标 Mac 上验证。
+
+更多设置中，自动更新、开机启动、隐藏菜单栏图标按照真实已保存设置显示对勾；尚待系统批准的开机启动显示横线提示。取消或恢复图标后，相应对勾消失。
 
 ## 灯光模式
 
@@ -158,7 +160,7 @@ python3 integrations/agent_signal.py --config claude
 
 ## 更新机制
 
-「更多设置 → 检查更新 / 自动更新 / 关于」。从 GitHub Release 下载的 v1.0.0 完整版配置本项目的官方仓库，可手动检查稳定版本或选择每日自动检查提醒，再自行前往 Release 下载更新。不自动下载或安装；源码默认构建不配置仓库，不执行网络更新检查，也不会查询上游 LogoLight 版本。正式签名 Sparkle 更新须配置签名 appcast、公钥、Developer ID 签名及公证并实际验证升级，当前版本未启用。详见 [更新发布指南](docs/UPDATES.md)。
+「更多设置 → 检查更新 / 自动更新 / 关于」。从 GitHub Release 下载的 v1.0.0 完整版配置本项目的官方仓库，可手动检查稳定版本或选择每日自动检查提醒，再自行前往 Release 下载更新。不自动下载或安装；源码默认构建不配置仓库，不执行网络更新检查，也不会查询上游 LogoLight 版本。1.0.1 完整发行包集成 Sparkle 2.11.2：更多设置 → 自动更新，可独立开启每日检查及自动下载安装通过 EdDSA 验签的正式版本，通常退出后安装，必要时重启。两项默认关闭，旧版检查偏好保留但不授予自动安装权限。签名更新源上线后可在线检查、验证并安装后续更高版本。未公证版本可能需要 macOS 安全确认。详见 [更新发布指南](docs/UPDATES.md)。
 
 ## 常见问题
 
@@ -168,7 +170,7 @@ python3 integrations/agent_signal.py --config claude
 - **声音联动没反应？** 检查所选音频来源和系统权限；无需为此关闭系统安全设置。
 - **控制中心找不到控件？** 确认使用完整版且系统为 macOS 26+。旧 AI 专用控件可手动移除，AI 已合并至模式切换。
 - **菜单栏图标消失？** 可能启用了隐藏。重新打开运行中的应用以恢复；仍需目标机验证。
-- **为何没有自动下载更新？** 此版本仅检查与提醒，未启用正式签名自动安装；请从 GitHub Releases 手动更新。
+- **为何没有自动下载更新？** 确认自动下载安装已开启且正式签名更新源已上线并提供更高版本；公开 1.0.0 仍需手动升级。
 - **合盖后灯不亮？** 合盖行为受电源、系统睡眠和私有接口约束。不要用关闭系统安全或强行保持唤醒的方式修复。
 
 ## 测试和开发
@@ -178,7 +180,7 @@ make test-portable  # Linux / macOS：Python Hook 与静态构建文件检查
 make test           # macOS：上面的检查 + Swift 测试
 ```
 
-v1.0.0 原生验证：382 项 Swift、8 项 Python 测试全部通过，双语界面烟雾测试通过。详见 [验证记录](docs/VALIDATION.md) 与 [发布前代码和安全复查](docs/RELEASE-REVIEW.md)。
+v1.0.1 原生验证：383 项 Swift、8 项 Python 测试全部通过，双语界面烟雾测试通过。详见 [验证记录](docs/VALIDATION.md) 与 [发布前代码和安全复查](docs/RELEASE-REVIEW.md)。
 
 实际 LED、菜单栏恢复、音频与控制中心交互仍需实机验证。详见 [验证记录](docs/VALIDATION.md)。
 

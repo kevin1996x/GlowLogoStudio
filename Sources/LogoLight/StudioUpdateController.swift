@@ -9,9 +9,10 @@ import Sparkle
 @MainActor
 final class StudioUpdateController {
     private static let enabledKey = "LogoStudioAutomaticUpdateChecks"
+    private static let migrationKey = "LogoStudioSparklePreferencesMigrated"
     private static let lastKey = "LogoStudioLastUpdateCheck"
     private static let notifiedKey = "LogoStudioNotifiedUpdate"
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
     let source = StudioUpdateSource(Bundle.main.object(forInfoDictionaryKey: "LogoStudioGitHubRepository") as? String ?? "")
     private let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
     private let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
@@ -24,11 +25,21 @@ final class StudioUpdateController {
     private var aboutPanel: StudioAboutPanel?
     private let present: (@escaping @MainActor () -> Void) -> Void
 
-    init(present: @escaping (@escaping @MainActor () -> Void) -> Void) { self.present = present }
+    init(defaults: UserDefaults = .standard, present: @escaping (@escaping @MainActor () -> Void) -> Void) {
+        self.defaults = defaults
+        self.present = present
+    }
     static var menuTitles: [String] {
         [StudioL10n.t("检查更新", "Check for updates"), StudioL10n.t("自动更新", "Automatic updates"), StudioL10n.t("关于", "About")]
     }
     var enabled: Bool { defaults.bool(forKey: Self.enabledKey) }
+    /// Keep the menu indicator tied to the configured updater's actual setting.
+    var automaticChecksPreference: Bool {
+        #if STUDIO_SIGNED_UPDATER
+        if let updater = signedUpdater?.updater { return updater.automaticallyChecksForUpdates }
+        #endif
+        return enabled
+    }
     var configured: Bool { source != nil && StudioReleaseVersion(version) != nil }
 
     func start() {
@@ -40,6 +51,14 @@ final class StudioUpdateController {
            let key = Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String, !key.isEmpty {
             let controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
             signedUpdater = controller
+            // A previous notification-only opt-in is not permission to
+            // install updates. Migrate once, then use Sparkle's own preferences.
+            if !defaults.bool(forKey: Self.migrationKey) {
+                let legacy = StudioUpdatePreferences.migrate(legacyChecks: enabled)
+                controller.updater.automaticallyDownloadsUpdates = legacy.installs
+                controller.updater.automaticallyChecksForUpdates = legacy.checks
+                defaults.set(true, forKey: Self.migrationKey)
+            }
         }
         if signedUpdater != nil { return }
         #endif
@@ -78,15 +97,18 @@ final class StudioUpdateController {
             stack.frame.size = stack.fittingSize
             let alert = NSAlert()
             alert.messageText = StudioL10n.t("自动更新", "Automatic updates")
-            alert.informativeText = StudioL10n.t("自动安装仅接受通过签名验证的正式版本。开启自动安装也会开启自动检查；取消自动安装后仍可手动更新。", "Only verified, signed releases can be installed. Automatic installation also enables automatic checking; manual updates remain available.")
+            alert.informativeText = StudioL10n.t("开启自动安装也会开启自动检查。仅下载并安装签名验证通过的正式版本，通常在退出应用时安装，必要时重新启动。关闭自动安装后仍可手动更新。未公证的版本可能需要 macOS 安全确认。", "Automatic installation also enables checking. Only authenticated releases are downloaded and installed, normally on quit, with relaunch when appropriate. Manual updates remain available. macOS may ask you to approve an unnotarized update.")
             alert.accessoryView = stack
             alert.addButton(withTitle: StudioL10n.t("保存", "Save"))
             alert.addButton(withTitle: StudioL10n.t("取消", "Cancel"))
             NSApp.activate()
             if alert.runModal() == .alertFirstButtonReturn {
-                let automaticInstall = installs.state == .on
-                updater.automaticallyChecksForUpdates = automaticInstall || checks.state == .on
-                updater.automaticallyDownloadsUpdates = automaticInstall
+                let preference = StudioUpdatePreferences(checks: checks.state == .on, installs: installs.state == .on)
+                // Disable downloading before turning off checks. Enable checks
+                // first when turning on automatic installation.
+                if !preference.installs { updater.automaticallyDownloadsUpdates = false }
+                updater.automaticallyChecksForUpdates = preference.checks
+                if preference.installs { updater.automaticallyDownloadsUpdates = true }
             }
             return
         }
@@ -174,7 +196,17 @@ final class StudioUpdateController {
 
     #if DEBUG
     static func smokeTest() {
-        let controller = StudioUpdateController { _ in }
+        let suite = "GlowLogoStudio-UpdateMenu-Test-" + UUID().uuidString
+        let testDefaults = UserDefaults(suiteName: suite)!
+        defer { testDefaults.removePersistentDomain(forName: suite) }
+        let controller = StudioUpdateController(defaults: testDefaults) { _ in }
+        precondition(!controller.automaticChecksPreference)
+        testDefaults.set(true, forKey: Self.enabledKey)
+        precondition(controller.automaticChecksPreference)
+        precondition(controller.automaticCheckAlert().1.state == .on)
+        testDefaults.set(false, forKey: Self.enabledKey)
+        precondition(!controller.automaticChecksPreference)
+        precondition(controller.automaticCheckAlert().1.state == .off)
         let (automatic, checkbox) = controller.automaticCheckAlert()
         let about = controller.makeAboutPanel()
         precondition(menuTitles.count == 3 && menuTitles.allSatisfy { !$0.contains("…") && !$0.contains("...") })

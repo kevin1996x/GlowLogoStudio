@@ -33,6 +33,17 @@ func studioUpdateTests(_ t: TestHarness) {
             do { _ = try StudioUpdateResult.evaluate(data("v0.9.0",valid,draft: flags.0,prerelease: flags.1), source: source,current: current); t.expect(false, "unstable release") } catch {}
         }
     }
+    t.test("signed updater settings normalize automatic installation and checking") {
+        for checks in [false, true] {
+            for installs in [false, true] {
+                let preference = StudioUpdatePreferences(checks: checks, installs: installs)
+                t.expectEqual(preference.checks, checks || installs)
+                t.expectEqual(preference.installs, installs)
+            }
+        }
+        t.expectEqual(StudioUpdatePreferences.migrate(legacyChecks: true), StudioUpdatePreferences(checks: true, installs: false))
+        t.expectEqual(StudioUpdatePreferences.migrate(legacyChecks: false), StudioUpdatePreferences(checks: false, installs: false))
+    }
     t.test("automatic checks are opt-in, configured and throttled to daily") {
         let now = Date(timeIntervalSince1970: 1000000)
         t.expect(!StudioUpdateSchedule.isDue(enabled: false, configured: true, last: nil, now: now))

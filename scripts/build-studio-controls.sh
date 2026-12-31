@@ -7,6 +7,7 @@ cd "$(dirname "$0")/.."
 . scripts/build-common.sh
 
 require_macos
+STUDIO_VARIANT=controls
 load_build_metadata
 
 # Use a full Xcode without changing the computer's global xcode-select setting.
@@ -32,7 +33,7 @@ PROCESSOR="$(xcode_tool --find appintentsmetadataprocessor 2>/dev/null || true)"
     || die "Xcode's actool and appintentsmetadataprocessor are required. Open Xcode once to complete setup."
 require_sdk
 
-prepare_stage "${STUDIO_APP_PATH:-build/GlowLogoStudio-${VERSION}.app}"
+prepare_stage "${STUDIO_APP_PATH:-build/GlowLogoStudio.app}"
 APPEX="$APP/Contents/PlugIns/LogoLightControls.appex"
 build_host release
 

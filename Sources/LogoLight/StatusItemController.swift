@@ -20,6 +20,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private let sleepBlocker = LidSleepBlocker()
     private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "LogoLight", category: "lid")
     private let launchAtLoginItem = NSMenuItem()
+    private let hideIconItem = NSMenuItem()
+    private let autoUpdatesItem = NSMenuItem()
     private let agentsItem = NSMenuItem()
     private let powerItem = NSMenuItem()
     private lazy var updater = StudioUpdateController { [weak self] action in self?.whenMenuClosed(action) }
@@ -65,6 +67,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     /// Launch at Login and the sudoers rule, read when the menu opens and after they're changed,
     /// rather than on every refresh.
     private var isLaunchAtLoginEnabled = false
+    private var launchAtLoginApprovalPending = false
     private var isPasswordlessEnabled = false
     /// The menu bar icon's symbol and description, so it's only replaced when they change.
     private var iconSymbol: (name: String, description: String)?
@@ -275,8 +278,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             item.isEnabled = true
             languages.addItem(item)
         }
-        let hideIconItem = NSMenuItem(title: StudioL10n.t("隐藏菜单栏图标", "Hide menu bar icon"),
-                                      action: #selector(hideMenuBarIcon), keyEquivalent: "")
+        hideIconItem.title = StudioL10n.t("隐藏菜单栏图标", "Hide menu bar icon")
+        hideIconItem.action = #selector(hideMenuBarIcon)
         hideIconItem.target = self
         hideIconItem.isEnabled = true
         languageItem.submenu = languages
@@ -295,7 +298,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let moreOptions = NSMenuItem(title: StudioL10n.t("更多设置", "More settings"), action: nil, keyEquivalent: "")
         // Power/lid behavior, application preferences, then release management.
         let checkUpdatesItem = NSMenuItem(title: StudioUpdateController.menuTitles[0], action: #selector(checkUpdates), keyEquivalent: "")
-        let autoUpdatesItem = NSMenuItem(title: StudioUpdateController.menuTitles[1], action: #selector(automaticUpdates), keyEquivalent: "")
+        autoUpdatesItem.title = StudioUpdateController.menuTitles[1]
+        autoUpdatesItem.action = #selector(automaticUpdates)
         let aboutItem = NSMenuItem(title: StudioUpdateController.menuTitles[2], action: #selector(showAbout), keyEquivalent: "")
         for item in [checkUpdatesItem, autoUpdatesItem, aboutItem] { item.target = self; item.isEnabled = true }
         moreOptions.submenu = Self.makeMoreMenu(power: powerItem, lid: lidClosedItem,
@@ -327,6 +331,27 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         return menu
     }
 
+    /// Native menu check marks reflect the real saved or approved settings,
+    /// not the last clicked action. A login item awaiting approval is not enabled.
+    private static func updatePreferenceIndicators(startup: NSMenuItem, hide: NSMenuItem, automatic: NSMenuItem,
+                                                   startupEnabled: Bool, startupPending: Bool, hidden: Bool, automaticEnabled: Bool) {
+        startup.state = startupEnabled ? .on : startupPending ? .mixed : .off
+        startup.toolTip = startupPending && !startupEnabled
+            ? StudioL10n.t("等待系统授权，实际尚未启用开机启动。", "Waiting for system approval; launch at login is not enabled yet.")
+            : StudioL10n.t("登录 macOS 后自动打开软件。", "Open the app automatically after signing in to macOS.")
+        hide.state = hidden ? .on : .off
+        hide.toolTip = StudioL10n.t("图标隐藏后，重新打开软件可恢复显示。", "Reopen the app to restore a hidden menu bar icon.")
+        automatic.state = automaticEnabled ? .on : .off
+        automatic.toolTip = StudioL10n.t("选中表示已启用自动检查。", "A check mark indicates automatic update checking is enabled.")
+    }
+
+    private func updatePreferenceIndicators() {
+        Self.updatePreferenceIndicators(startup: launchAtLoginItem, hide: hideIconItem, automatic: autoUpdatesItem,
+                                        startupEnabled: isLaunchAtLoginEnabled, startupPending: launchAtLoginApprovalPending,
+                                        hidden: UserDefaults.standard.bool(forKey: Self.hiddenMenuBarDefaultsKey),
+                                        automaticEnabled: updater.automaticChecksPreference)
+    }
+
     #if DEBUG
     static func smokeMoreMenu() {
         func item(_ title: String) -> NSMenuItem { NSMenuItem(title: title, action: nil, keyEquivalent: "") }
@@ -335,6 +360,20 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             automatic: item("automatic"), about: item("about"))
         precondition(menu.items.map { $0.isSeparatorItem ? "|" : $0.title } ==
                      ["power", "lid", "|", "language", "startup", "hide", "|", "check", "automatic", "about"])
+        let startup = menu.items[4], hide = menu.items[5], automatic = menu.items[8]
+        // Exhaust the eight on/off combinations; check native AppKit menu states.
+        for flags in 0..<8 {
+            let launch = flags & 1 != 0, hidden = flags & 2 != 0, updates = flags & 4 != 0
+            updatePreferenceIndicators(startup: startup, hide: hide, automatic: automatic,
+                                       startupEnabled: launch, startupPending: false, hidden: hidden, automaticEnabled: updates)
+            precondition(startup.state == (launch ? .on : .off))
+            precondition(hide.state == (hidden ? .on : .off))
+            precondition(automatic.state == (updates ? .on : .off))
+        }
+        updatePreferenceIndicators(startup: startup, hide: hide, automatic: automatic,
+                                   startupEnabled: false, startupPending: true, hidden: false, automaticEnabled: false)
+        precondition(startup.state == .mixed && hide.state == .off && automatic.state == .off)
+        print("More settings: all eight preference combinations, unchecked restoration and pending login approval verified from actual menu items.")
         var fired = false
         afterMenuTracking { fired = true }
         precondition(!fired, "Presentation must not execute synchronously after a menu selection")
@@ -351,7 +390,11 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
 
     @objc private func automaticUpdates() {
-        whenMenuClosed { [weak self] in self?.updater.settings() }
+        whenMenuClosed { [weak self] in
+            guard let self else { return }
+            self.updater.settings()
+            self.updatePreferenceIndicators()
+        }
     }
 
     @objc private func showAbout() {
@@ -383,6 +426,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             NSApp.activate()
             guard alert.runModal() == .alertFirstButtonReturn else { return }
             UserDefaults.standard.set(true, forKey: Self.hiddenMenuBarDefaultsKey)
+            self.updatePreferenceIndicators()
             self.statusItem.isVisible = false
         }
     }
@@ -498,6 +542,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     private func readMenuSettings() {
         isLaunchAtLoginEnabled = LaunchAtLogin.isEnabled
+        launchAtLoginApprovalPending = LaunchAtLogin.requiresApproval
         isPasswordlessEnabled = controller.isPasswordlessEnabled
     }
 
@@ -552,7 +597,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         lidClosedItem.isHidden = !status.isSupported || !controller.canLightWithLidClosed
         lidClosedItem.state = controller.lightsWithLidClosed ? .on : .off
         updateSleepBlocker()
-        launchAtLoginItem.state = isLaunchAtLoginEnabled ? .on : .off
+        updatePreferenceIndicators()
         agentsItem.isEnabled = status.isSupported && controller.canControlDirectly
         agentsItem.state = agentTimer == nil ? .off : .on
         agentsItem.title = agentTimer == nil ? StudioL10n.t("AI 任务状态", "AI agent status") : "AI: \(StudioL10n.agent(agentState ?? .idle))"
@@ -1228,6 +1273,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             report(error, title: StudioL10n.t("无法更改开机启动设置", "Couldn't change Launch at Login"))
         }
         isLaunchAtLoginEnabled = LaunchAtLogin.isEnabled
+        launchAtLoginApprovalPending = LaunchAtLogin.requiresApproval
         updateMenu()
     }
 

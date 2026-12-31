@@ -30,11 +30,21 @@ load_build_metadata() {
     SPARKLE_SHA256=5bf1bedbee125ed4de7fa2499969976ba5bd8e2a5bd0c2e3a6ad8757178ac528
     STUDIO_UPDATE_FEED_URL="${STUDIO_UPDATE_FEED_URL:-}"
     STUDIO_UPDATE_PUBLIC_KEY="${STUDIO_UPDATE_PUBLIC_KEY:-}"
+    STUDIO_ADHOC_SIGNED_UPDATES="${STUDIO_ADHOC_SIGNED_UPDATES:-0}"
+    case "$STUDIO_ADHOC_SIGNED_UPDATES" in 0|1) ;; *) die "STUDIO_ADHOC_SIGNED_UPDATES must be 0 or 1.";; esac
+    if [ "$STUDIO_ADHOC_SIGNED_UPDATES" = 1 ]; then
+        [ "$SIGN_IDENTITY" = "-" ] && [ "${STUDIO_VARIANT:-}" = controls ] \
+            && [ -n "$STUDIO_GITHUB_REPOSITORY" ] && [ -n "$STUDIO_SPARKLE_ARCHIVE" ] \
+            && [ "$STUDIO_UPDATE_FEED_URL" = "https://raw.githubusercontent.com/$STUDIO_GITHUB_REPOSITORY/main/updates/control-center.xml" ] \
+            || die "Ad-hoc signed updates require a full controls release, pinned SDK, ad-hoc identity and the official HTTPS control-center feed."
+    fi
     if [ -n "$STUDIO_SPARKLE_ARCHIVE$STUDIO_UPDATE_FEED_URL$STUDIO_UPDATE_PUBLIC_KEY" ]; then
         [ -n "$STUDIO_SPARKLE_ARCHIVE" ] && [ -n "$STUDIO_UPDATE_FEED_URL" ] && [ -n "$STUDIO_UPDATE_PUBLIC_KEY" ] \
             || die "Supply STUDIO_SPARKLE_ARCHIVE, STUDIO_UPDATE_FEED_URL and STUDIO_UPDATE_PUBLIC_KEY together."
         [ -n "$STUDIO_GITHUB_REPOSITORY" ] || die "A signed updater requires the official GitHub repository."
-        case "$SIGN_IDENTITY" in "Developer ID Application: "*" ("*")") ;; *) die "A signed updater requires a Developer ID Application identity.";; esac
+        if [ "$STUDIO_ADHOC_SIGNED_UPDATES" != 1 ]; then
+            case "$SIGN_IDENTITY" in "Developer ID Application: "*" ("*")") ;; *) die "A signed updater requires Developer ID Application or an explicit full-app ad-hoc EdDSA build.";; esac
+        fi
         [ -f "$STUDIO_SPARKLE_ARCHIVE" ] || die "Supply the official Sparkle 2.11.2 archive."
         STUDIO_SPARKLE_ARCHIVE="$(cd "$(dirname "$STUDIO_SPARKLE_ARCHIVE")" && pwd)/$(basename "$STUDIO_SPARKLE_ARCHIVE")"
         [ "$(shasum -a 256 "$STUDIO_SPARKLE_ARCHIVE" | awk '{print $1}')" = "$SPARKLE_SHA256" ] \
@@ -176,6 +186,7 @@ build_host() {
         /usr/libexec/PlistBuddy -c "Add :SUAllowsKeyRotationBeforeExtraction bool false" "$APP/Contents/Info.plist"
         /usr/libexec/PlistBuddy -c "Add :SUAllowsPackageUpdates bool false" "$APP/Contents/Info.plist"
         /usr/libexec/PlistBuddy -c "Add :SUEnableAutomaticChecks bool false" "$APP/Contents/Info.plist"
+        /usr/libexec/PlistBuddy -c "Add :SUAllowsAutomaticUpdates bool true" "$APP/Contents/Info.plist"
         /usr/libexec/PlistBuddy -c "Add :SUAutomaticallyUpdate bool false" "$APP/Contents/Info.plist"
         /usr/libexec/PlistBuddy -c "Add :SUScheduledCheckInterval integer 86400" "$APP/Contents/Info.plist"
         /usr/libexec/PlistBuddy -c "Add :SUEnableSystemProfiling bool false" "$APP/Contents/Info.plist"
@@ -201,5 +212,16 @@ sign_bundle() {
     fi
     # Extensions must be signed before their host. Sign with the hardened
     # runtime; a local ad-hoc signature does not notarize the app.
-    codesign --force --sign "$SIGN_IDENTITY" --options runtime "$TIMESTAMP" "$@"
+    # Free ad-hoc Sparkle builds cannot load an embedded framework under
+    # Apple's Team-ID library validation. Keep the independent WidgetKit
+    # extension hardened; only the host and Sparkle code use the tested ad-hoc
+    # non-hardened profile. This does not change system trust settings.
+    if [ "${STUDIO_ADHOC_SIGNED_UPDATES:-0}" = 1 ]; then
+        case "${*}" in
+            *.appex) codesign --force --sign "$SIGN_IDENTITY" --options runtime "$TIMESTAMP" "$@" ;;
+            *) codesign --force --sign "$SIGN_IDENTITY" "$TIMESTAMP" "$@" ;;
+        esac
+    else
+        codesign --force --sign "$SIGN_IDENTITY" --options runtime "$TIMESTAMP" "$@"
+    fi
 }

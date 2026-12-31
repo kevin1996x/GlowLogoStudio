@@ -1,6 +1,6 @@
 # 构建、测试与发布前检查
 
-当前版本：v1.0.0，构建号 26。在项目根目录执行以下命令。
+当前版本：v1.0.1，构建号 28。在项目根目录执行以下命令。
 
 ## macOS 工具链
 
@@ -26,14 +26,14 @@ make help
 
 ~~~sh
 make app
-open build/GlowLogoStudio-1.0.0-MenuBar.app
+open build/GlowLogoStudio-MenuBar.app
 ~~~
 
 或构建包含三项快捷控件的版本：
 
 ~~~sh
 make controls
-open build/GlowLogoStudio-1.0.0.app
+open build/GlowLogoStudio.app
 ~~~
 
 两个构建变体及旧开发版具有相同的默认 bundle ID（为兼容偏好和旧控件保留），不宜同时运行；升级时先退出旧版，将旧应用备份移出「应用程序」后再打开新版本；优先退出原有 Logo 控制应用，再打开一个版本。菜单栏版默认 Debug，控制中心版使用 Release。构建脚本不会自动替换已有应用、安装到 /Applications、开启登录时启动或安装 Hook。相同输出路径已经存在时会停止，以避免覆盖；可以通过 Finder 保留备份或使用新的输出路径：
@@ -54,9 +54,10 @@ STUDIO_APP_PATH="build/GlowLogoStudio-dev.app" make app
 | STUDIO_CONFIGURATION | 菜单栏版构建配置，debug 或 release |
 | STUDIO_XCODE_DIR | 控制中心版完整 Xcode 的 Contents/Developer 路径 |
 | STUDIO_GITHUB_REPOSITORY | 官方 GitHub OWNER/REPO（默认空，不联网） |
+| STUDIO_ADHOC_SIGNED_UPDATES | 显式开启完整 controls 免费 EdDSA 更新，默认 0；不等同公证 |
 | STUDIO_SPARKLE_ARCHIVE / STUDIO_UPDATE_FEED_URL / STUDIO_UPDATE_PUBLIC_KEY | 正式签名更新的可选构建配置，须同时提供，见 [更新发布指南](UPDATES.md) |
 
-官方 1.0.0 发行构建使用原有稳定 bundle ID 兼容偏好、Control Center，配置 `STUDIO_GITHUB_REPOSITORY=gaoxinkevin/GlowLogoStudio make controls`。衍生项目应使用独立标识并避免覆盖本项目。Release 构建在签名前映射编译路径并清理调试路径；发布前检查二进制不含个人路径及凭据。
+官方 1.0.0 发行构建使用原有稳定 bundle ID 兼容偏好、Control Center，配置 `STUDIO_GITHUB_REPOSITORY=kevin1996x/GlowLogoStudio make controls`。衍生项目应使用独立标识并避免覆盖本项目。Release 构建在签名前映射编译路径并清理调试路径；发布前检查二进制不含个人路径及凭据。
 
 ## 实机回归检查
 
@@ -83,14 +84,14 @@ xcrun swift run LogoLightTests
 本地包签名验证：
 
 ~~~sh
-codesign --verify --strict --deep build/GlowLogoStudio-1.0.0-MenuBar.app
-codesign --verify --strict --deep build/GlowLogoStudio-1.0.0.app
+codesign --verify --strict --deep build/GlowLogoStudio-MenuBar.app
+codesign --verify --strict --deep build/GlowLogoStudio.app
 ~~~
 
 只读硬件诊断示例（根据已经构建的应用选择路径）：
 
 ~~~sh
-build/GlowLogoStudio-1.0.0.app/Contents/MacOS/LogoLight --studio-diagnose
+build/GlowLogoStudio.app/Contents/MacOS/LogoLight --studio-diagnose
 ~~~
 
 若不支持硬件或无法读取私有接口，不应尝试关闭 SIP、Gatekeeper 或强行提权。诊断正常不等同于全部灯效、权限及系统状态均已实测。
