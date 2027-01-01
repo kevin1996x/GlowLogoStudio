@@ -33,6 +33,9 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private let resumeItem = NSMenuItem()
     private var morseDialog: StudioMorseDialog?
     private var agentTimer: Timer?
+    private var agentReadInFlight = false
+    private var agentReadGeneration = UUID()
+    private var agentDiagnosticPending = false
     private var agentState: StudioAgentState?
     private var preAgentEffect: LogoEffect?
     private var preAgentCharging = false
@@ -780,9 +783,10 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             MainActor.assumeIsolated { self?.updateAgentMode() }
         }
         timer.tolerance = 0.3
+        agentReadGeneration = UUID()
         agentTimer = timer
         RunLoop.main.add(timer, forMode: .common)
-        updateAgentMode()
+        updateAgentMode(force: true)
     }
 
     private func leaveAgentMode(replacingEffect: LogoEffect? = nil) {
@@ -796,6 +800,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         }
         timer.invalidate()
         agentTimer = nil
+        agentReadGeneration = UUID()
         agentState = nil
         UserDefaults.standard.set(false, forKey: StudioAgentPreferences.enabledKey)
         applyStudioLighting(effect: replacingEffect ?? preAgentEffect ?? LogoEffect.none)
@@ -804,18 +809,44 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         refresh()
     }
 
-    private func loadAgentSignals() -> StudioAgentSignalSnapshot {
-        StudioAgentSignalReader.read(directory: FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/LogoStudio/agent-events", isDirectory: true))
+    private static var agentSignalDirectory: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/LogoStudio/agent-events", isDirectory: true)
     }
 
     private func updateAgentMode(force: Bool = false) {
-        let snapshot = loadAgentSignals()
-        let state = StudioAgentSignal.resolve(snapshot.signals, now: Date().timeIntervalSince1970, completionDuration: agentSettings.completionDuration)
-        if state != agentState || force {
+        guard agentTimer != nil else { return }
+        // Configuration and preview changes take effect immediately using the last
+        // known state; the next background scan can update it.
+        if force {
+            let state = agentState ?? .idle
             agentState = state
             applyStudioLighting(effect: agentSettings.appearance(state).light.effect)
             refresh()
+        }
+        // A slow disk scan is never queued repeatedly by the 1.5-second timer.
+        guard !agentReadInFlight else { return }
+        agentReadInFlight = true
+        let generation = agentReadGeneration
+        let directory = Self.agentSignalDirectory
+        Task { [weak self] in
+            let snapshot = await StudioAgentSignalReader.readAsync(directory: directory)
+            guard let self else { return }
+            self.agentReadInFlight = false
+            guard self.agentTimer != nil else { return }
+            // A scan started before leaving/reentering AI mode cannot restore
+            // the old mode's effect or interrupt a manual effect.
+            guard self.agentReadGeneration == generation else {
+                self.updateAgentMode()
+                return
+            }
+            let state = StudioAgentSignal.resolve(snapshot.signals, now: Date().timeIntervalSince1970,
+                                                  completionDuration: self.agentSettings.completionDuration)
+            if state != self.agentState {
+                self.agentState = state
+                self.applyStudioLighting(effect: self.agentSettings.appearance(state).light.effect)
+                self.refresh()
+            }
         }
     }
 
@@ -865,27 +896,37 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     @objc private func showAgentDiagnostic() {
         whenMenuClosed { [weak self] in
-            guard let self else { return }
-            let now = Date().timeIntervalSince1970
-            let snapshot = self.loadAgentSignals()
-            let health = snapshot.health(now: now, completionDuration: self.agentSettings.completionDuration)
-            let alert = NSAlert()
-            alert.messageText = StudioL10n.t("AI 联动检测", "AI connection check")
-            let enabled = self.agentTimer != nil ? StudioL10n.t("已开启", "On") : StudioL10n.t("未开启", "Off")
-            let lastTime = health.lastSeen.map { DateFormatter.localizedString(from: Date(timeIntervalSince1970: $0), dateStyle: .short, timeStyle: .medium) } ?? StudioL10n.t("尚未收到", "No signal received")
-            let state = StudioAgentSignal.resolve(snapshot.signals, now: now, completionDuration: self.agentSettings.completionDuration)
-            let connection = !snapshot.directoryAvailable
-                ? StudioL10n.t("信号目录未就绪或不可读", "Signal directory missing or unreadable")
-                : health.lastSeen == nil ? StudioL10n.t("未收到有效信号", "No valid signal") : StudioL10n.t("已收到本地信号", "Local signal received")
-            let truncated = snapshot.truncated ? StudioL10n.t("（本次读取已达上限）", " (scan limit reached)") : ""
-            alert.informativeText = StudioL10n.t(
-                "联动开关：\(enabled)\n连接：\(connection)\n最近信号：\(lastTime)\n当前状态：\(StudioL10n.agent(state))\n工作中：\(health.workingCount) · 等待：\(health.waitingCount) · 完成：\(health.doneCount)\n已过期：\(health.expiredCount) · 已忽略：\(health.invalidCount)\(truncated)",
-                "Mode: \(enabled)\nConnection: \(connection)\nLast signal: \(lastTime)\nCurrent state: \(StudioL10n.agent(state))\nWorking: \(health.workingCount) · Waiting: \(health.waitingCount) · Done: \(health.doneCount)\nExpired: \(health.expiredCount) · Ignored: \(health.invalidCount)\(truncated)"
-            ) + "\n\n" + StudioL10n.t("请发起新的本地 AI 任务，查看最近信号是否更新。已过期信号不驱动灯光；检测只读取状态，不删除文件、不修改 Hook。", "Start a new local AI task and check whether the latest signal updates. Expired signals do not drive the light; diagnostics never delete files or alter hooks.")
-            alert.addButton(withTitle: StudioL10n.t("好", "OK"))
-            NSApp.activate()
-            alert.runModal()
+            guard let self, !self.agentDiagnosticPending else { return }
+            self.agentDiagnosticPending = true
+            let directory = Self.agentSignalDirectory
+            Task { [weak self] in
+                let snapshot = await StudioAgentSignalReader.readAsync(directory: directory)
+                guard let self else { return }
+                defer { self.agentDiagnosticPending = false }
+                self.presentAgentDiagnostic(snapshot)
+            }
         }
+    }
+
+    private func presentAgentDiagnostic(_ snapshot: StudioAgentSignalSnapshot) {
+        let now = Date().timeIntervalSince1970
+        let health = snapshot.health(now: now, completionDuration: self.agentSettings.completionDuration)
+        let alert = NSAlert()
+        alert.messageText = StudioL10n.t("AI 联动检测", "AI connection check")
+        let enabled = self.agentTimer != nil ? StudioL10n.t("已开启", "On") : StudioL10n.t("未开启", "Off")
+        let lastTime = health.lastSeen.map { DateFormatter.localizedString(from: Date(timeIntervalSince1970: $0), dateStyle: .short, timeStyle: .medium) } ?? StudioL10n.t("尚未收到", "No signal received")
+        let state = StudioAgentSignal.resolve(snapshot.signals, now: now, completionDuration: self.agentSettings.completionDuration)
+        let connection = !snapshot.directoryAvailable
+            ? StudioL10n.t("信号目录未就绪或不可读", "Signal directory missing or unreadable")
+            : health.lastSeen == nil ? StudioL10n.t("未收到有效信号", "No valid signal") : StudioL10n.t("已收到本地信号", "Local signal received")
+        let truncated = snapshot.truncated ? StudioL10n.t("（本次读取已达上限）", " (scan limit reached)") : ""
+        alert.informativeText = StudioL10n.t(
+            "联动开关：\(enabled)\n连接：\(connection)\n最近信号：\(lastTime)\n当前状态：\(StudioL10n.agent(state))\n工作中：\(health.workingCount) · 等待：\(health.waitingCount) · 完成：\(health.doneCount)\n已过期：\(health.expiredCount) · 已忽略：\(health.invalidCount)\(truncated)",
+            "Mode: \(enabled)\nConnection: \(connection)\nLast signal: \(lastTime)\nCurrent state: \(StudioL10n.agent(state))\nWorking: \(health.workingCount) · Waiting: \(health.waitingCount) · Done: \(health.doneCount)\nExpired: \(health.expiredCount) · Ignored: \(health.invalidCount)\(truncated)"
+        ) + "\n\n" + StudioL10n.t("请发起新的本地 AI 任务，查看最近信号是否更新。已过期信号不驱动灯光；检测只读取状态，不删除文件、不修改 Hook。", "Start a new local AI task and check whether the latest signal updates. Expired signals do not drive the light; diagnostics never delete files or alter hooks.")
+        alert.addButton(withTitle: StudioL10n.t("好", "OK"))
+        NSApp.activate()
+        alert.runModal()
     }
 
     @objc private func pauseLighting(_ sender: NSMenuItem) {
@@ -1110,6 +1151,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         StudioAgentPreferences.close()
         morseDialog?.close()
         agentTimer?.invalidate()
+        agentTimer = nil
+        agentReadGeneration = UUID()
         powerMonitor.stop()
         updater.stop()
         sleepBlocker.set(false)

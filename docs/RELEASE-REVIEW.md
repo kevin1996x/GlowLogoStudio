@@ -34,3 +34,8 @@ This is a preliminary name search, not a legal opinion or worldwide trademark cl
 - Verify actual LED, UI, Control Center, permissions and upgrade behavior on a supported Mac.
 - 1.0.1 integrates EdDSA signed updates; Developer ID and notarization remain unavailable. The local isolated update tested download, install and restart; production HTTPS publication and physical hardware migration remain unverified. Review current dependency advisories before each release.
 - Retain licenses, published hashes, security reporting channel and source distribution. Retain the published source, release hash and reporting channel.
+
+
+## 1.0.2 follow-up
+
+Release-signing checks no longer depend on Python assertions; invalid metadata, SDK checksums, public-key mismatch and malformed signatures are rejected in normal and optimized Python. AI state scans run on a serial background queue with single-flight polling; the updated bridge prunes only validated old owned signals. See [the validation record](VALIDATION.md) for tests and remaining live-device limitations. This targeted follow-up is not a complete security audit.

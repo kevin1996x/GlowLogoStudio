@@ -83,3 +83,21 @@ func studioAgentSignalTests(_ t: TestHarness) {
     }
 
 }
+
+@MainActor
+func studioAgentAsyncReaderTests(_ t: TestHarness) async {
+    await t.test("async signal reader retains local priority and availability") {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        for (char, state) in [("a", StudioAgentState.working), ("b", .waiting)] {
+            let url = dir.appendingPathComponent(String(repeating: char, count: 64) + ".json")
+            try JSONEncoder().encode(StudioAgentSignal(state: state, timestamp: 100)).write(to: url)
+        }
+        let snapshot = await StudioAgentSignalReader.readAsync(directory: dir, now: 101)
+        t.expect(snapshot.directoryAvailable)
+        t.expectEqual(StudioAgentSignal.resolve(snapshot.signals, now: 101), .waiting)
+        let missing = await StudioAgentSignalReader.readAsync(directory: dir.appendingPathComponent("missing"), now: 101)
+        t.expect(!missing.directoryAvailable)
+    }
+}

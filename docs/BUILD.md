@@ -1,6 +1,6 @@
 # 构建、测试与发布前检查
 
-当前版本：v1.0.1，构建号 28。在项目根目录执行以下命令。
+当前版本与构建号以项目根目录的 `VERSION` 和 `BUILD_NUMBER` 为准。在项目根目录执行以下命令。
 
 ## macOS 工具链
 
@@ -57,7 +57,7 @@ STUDIO_APP_PATH="build/GlowLogoStudio-dev.app" make app
 | STUDIO_ADHOC_SIGNED_UPDATES | 显式开启完整 controls 免费 EdDSA 更新，默认 0；不等同公证 |
 | STUDIO_SPARKLE_ARCHIVE / STUDIO_UPDATE_FEED_URL / STUDIO_UPDATE_PUBLIC_KEY | 正式签名更新的可选构建配置，须同时提供，见 [更新发布指南](UPDATES.md) |
 
-官方 1.0.0 发行构建使用原有稳定 bundle ID 兼容偏好、Control Center，配置 `STUDIO_GITHUB_REPOSITORY=kevin1996x/GlowLogoStudio make controls`。衍生项目应使用独立标识并避免覆盖本项目。Release 构建在签名前映射编译路径并清理调试路径；发布前检查二进制不含个人路径及凭据。
+官方发行构建使用原有稳定 bundle ID 兼容偏好及 Control Center；签名更新构建另需固定 SDK、正式签名公钥与更新源，详见 [更新发布指南](UPDATES.md)。衍生项目应使用独立标识并避免覆盖本项目。Release 构建在签名前映射编译路径并清理调试路径；发布前检查二进制不含个人路径及凭据。
 
 ## 实机回归检查
 
@@ -96,7 +96,7 @@ build/GlowLogoStudio.app/Contents/MacOS/LogoLight --studio-diagnose
 
 若不支持硬件或无法读取私有接口，不应尝试关闭 SIP、Gatekeeper 或强行提权。诊断正常不等同于全部灯效、权限及系统状态均已实测。
 
-[验证记录](VALIDATION.md) 为 1.0.0 原生构建记录。云端、模拟硬件及离屏窗口不能替代真实 LED、音频及控制中心交互测试。
+参见 [验证记录](VALIDATION.md) 中相应版本的原生构建记录。云端、模拟硬件及离屏窗口不能替代真实 LED、音频及控制中心交互测试。
 
 ## 菜单栏图标恢复
 

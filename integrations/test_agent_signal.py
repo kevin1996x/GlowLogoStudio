@@ -83,6 +83,68 @@ class BridgeTests(unittest.TestCase):
         }))
         self.assertEqual(list(target.iterdir()), [])
 
+    def test_publish_prunes_only_old_owned_bridge_signals(self):
+        self.base.mkdir(parents=True, mode=0o700)
+        old = time.time() - 8 * 86400
+        recent = time.time() - 600
+        def signal(char, stamp, state="idle"):
+            path = self.base / (char * 64 + ".json")
+            path.write_text(json.dumps({"state": state, "timestamp": stamp}))
+            path.chmod(0o600)
+            os.utime(path, (stamp, stamp))
+            return path
+        expired = signal("a", old)
+        active = signal("b", recent, "working")
+        malformed = self.base / ("c" * 64 + ".json")
+        malformed.write_text("not a bridge signal")
+        os.utime(malformed, (old, old))
+        unrelated = self.base / "notes.json"
+        unrelated.write_text("keep me")
+        os.utime(unrelated, (old, old))
+        unsafe = signal("d", old)
+        unsafe.chmod(0o666)
+        target = Path(self.tmp.name) / "outside.json"
+        target.write_text(json.dumps({"state": "idle", "timestamp": old}))
+        link = self.base / ("e" * 64 + ".json")
+        link.symlink_to(target)
+        self.run_hook("--emit", "working", "--session", "live")
+        self.assertFalse(expired.exists())
+        for path in (active, malformed, unrelated, unsafe, target, link):
+            self.assertTrue(path.exists(), str(path))
+        newest = self.base / (hashlib.sha256(b"manual:live").hexdigest() + ".json")
+        self.assertEqual(json.loads(newest.read_text())["state"], "working")
+
+    def test_prune_respects_recent_write_even_with_old_payload(self):
+        self.base.mkdir(parents=True, mode=0o700)
+        path = self.base / ("f" * 64 + ".json")
+        path.write_text(json.dumps({"state": "idle", "timestamp": time.time() - 8 * 86400}))
+        path.chmod(0o600)
+        self.run_hook("--emit", "done")
+        self.assertTrue(path.exists())
+
+    def test_concurrent_publishers_keep_all_new_signals(self):
+        self.base.mkdir(parents=True, mode=0o700)
+        processes = [
+            subprocess.Popen([sys.executable, str(SCRIPT), "--emit", "working", "--session", str(i)],
+                             env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            for i in range(8)
+        ]
+        for process in processes:
+            out, err = process.communicate(timeout=10)
+            self.assertEqual(process.returncode, 0, err)
+            self.assertEqual(out, b"")
+        self.assertEqual(len(list(self.base.glob("*.json"))), 8)
+        self.assertTrue(all(json.loads(path.read_text())["state"] == "working"
+                            for path in self.base.glob("*.json")))
+
+    def test_cleanup_does_not_overwrite_unrelated_marker(self):
+        self.base.mkdir(parents=True, mode=0o700)
+        marker = self.base / ".glowlogostudio-cleanup-v1"
+        marker.write_text("unrelated marker")
+        self.run_hook("--emit", "done")
+        self.assertEqual(marker.read_text(), "unrelated marker")
+        self.assertEqual(len(list(self.base.glob("*.json"))), 1)
+
     def test_hook_templates_use_current_script_path_and_do_not_install(self):
         for tool, count in [("codex", 8), ("claude", 6)]:
             config = json.loads(self.run_hook("--config", tool).stdout)

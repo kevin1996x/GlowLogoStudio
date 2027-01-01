@@ -1,5 +1,11 @@
 # Changelog / 版本变更
 
+## 1.0.2 (build 29) — 安全与稳定性 / Security and stability
+
+- 签名发布脚本采用不可被 Python 优化模式移除的显式验证；校验元数据、SDK 摘要、密钥和签名，并增加回归测试。 / Enforce release-signing validation even under optimized Python, with regression tests.
+- AI 信号读取在串行后台队列运行，避免阻塞菜单及过时读取覆盖当前模式；更新后的 Hook 谨慎清理七天以上有效过期信号。 / Move AI signal scans off the UI thread, reject stale mode results, and prune valid expired bridge signals older than seven days in the updated hook.
+- 精简中英文 README，使用完整首页截图，统一签名更新说明。 / Shorten bilingual README files, include full home previews, and clarify signed-update behavior.
+
 ## 1.0.1 (build 28) — 签名自动更新 / Signed automatic updates
 
 - 自动更新、开机启动、隐藏菜单栏图标显示实际选中状态对勾；待系统授权的开机启动显示待确认状态。 / Native preference state indicators.

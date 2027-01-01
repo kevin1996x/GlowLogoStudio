@@ -33,6 +33,19 @@ public struct StudioAgentHealth: Equatable, Sendable {
 }
 
 public enum StudioAgentSignalReader {
+    // Filesystem enumeration and descriptor reads must not block AppKit.
+    // One serial utility queue also keeps diagnostic and polling scans from overlapping.
+    private static let readQueue = DispatchQueue(label: "GlowLogoStudio.agent-signals", qos: .utility)
+
+    public static func readAsync(directory: URL, maxSignals: Int = 256,
+                                 now: TimeInterval = Date().timeIntervalSince1970) async -> StudioAgentSignalSnapshot {
+        await withCheckedContinuation { continuation in
+            readQueue.async {
+                continuation.resume(returning: read(directory: directory, maxSignals: maxSignals, now: now))
+            }
+        }
+    }
+
     private static var keys: Set<URLResourceKey> {
         [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey, .contentModificationDateKey]
     }

@@ -5,6 +5,7 @@ Uses the pinned official Sparkle SDK and a named macOS Keychain signing key.
 No private key is exported or written to the source tree.
 """
 import argparse
+import base64
 import hashlib
 import plistlib
 import re
@@ -12,7 +13,7 @@ import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from zipfile import ZipFile
+from zipfile import BadZipFile, ZipFile
 
 PIN = "5bf1bedbee125ed4de7fa2499969976ba5bd8e2a5bd0c2e3a6ad8757178ac528"
 NS = "http://www.andymatuschak.org/xml-namespaces/sparkle"
@@ -26,23 +27,53 @@ def main():
     args = parser.parse_args()
     archive = args.archive.resolve()
     output = args.output.resolve()
-    if output.exists():
-        parser.error("Refusing to overwrite existing appcast; choose a new output path.")
-    with ZipFile(archive) as z:
-        metadata = plistlib.loads(z.read("GlowLogoStudio.app/Contents/Info.plist"))
-        assert "GlowLogoStudio.app/Contents/PlugIns/LogoLightControls.appex/Contents/Info.plist" in z.namelist(), "Full controls bundle required"
-    version = metadata["CFBundleShortVersionString"]
-    build = metadata["CFBundleVersion"]
-    repo = metadata["LogoStudioGitHubRepository"]
-    bundle = metadata["CFBundleIdentifier"]
-    assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version)
-    assert re.fullmatch(r"[0-9]+", build)
-    assert re.fullmatch(r"[A-Za-z0-9-]+/[A-Za-z0-9_.-]+", repo)
-    assert archive.name == f"GlowLogoStudio-{version}.zip"
-    assert metadata["SUFeedURL"] == f"https://raw.githubusercontent.com/{repo}/main/updates/control-center.xml"
-    assert all(metadata[k] is True for k in ("SURequireSignedFeed", "SURequireFeedBundleIdentifier", "SUVerifyUpdateBeforeExtraction"))
-    assert metadata["SUAllowsPackageUpdates"] is False
-    assert metadata["SUAllowsKeyRotationBeforeExtraction"] is False
+    # Never use assertions for release validation: python -O removes them.
+    def require(condition, message):
+        if not condition:
+            parser.error(message)
+
+    def matches(pattern, value):
+        return isinstance(value, str) and re.fullmatch(pattern, value) is not None
+
+    def canonical_base64(value, size):
+        if not isinstance(value, str):
+            return False
+        try:
+            raw = base64.b64decode(value, validate=True)
+            return len(raw) == size and base64.b64encode(raw).decode("ascii") == value
+        except (ValueError, TypeError):
+            return False
+
+    require(not output.exists(), "Refusing to overwrite existing appcast; choose a new output path.")
+    host_path = "GlowLogoStudio.app/Contents/Info.plist"
+    control_path = "GlowLogoStudio.app/Contents/PlugIns/LogoLightControls.appex/Contents/Info.plist"
+    try:
+        with ZipFile(archive) as z:
+            names = z.namelist()
+            require(names.count(host_path) == 1, "A single host Info.plist is required")
+            require(names.count(control_path) == 1, "Full controls bundle required")
+            metadata = plistlib.loads(z.read(host_path))
+    except (OSError, BadZipFile, plistlib.InvalidFileException, ValueError) as error:
+        parser.error(f"Cannot read application archive metadata: {error}")
+    require(isinstance(metadata, dict), "Application Info.plist must be a dictionary")
+    version = metadata.get("CFBundleShortVersionString")
+    build = metadata.get("CFBundleVersion")
+    repo = metadata.get("LogoStudioGitHubRepository")
+    bundle = metadata.get("CFBundleIdentifier")
+    require(matches(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", version), "Invalid stable release version")
+    require(matches(r"[0-9]+", build), "Invalid build number")
+    require(matches(r"[A-Za-z0-9-]+/[A-Za-z0-9_.-]+", repo) and repo.split("/")[1] not in (".", ".."), "Invalid release repository")
+    require(matches(r"[A-Za-z0-9][A-Za-z0-9.-]*", bundle), "Invalid application bundle identifier")
+    require(archive.name == f"GlowLogoStudio-{version}.zip", "Application archive name does not match its version")
+    require(metadata.get("SUFeedURL") == f"https://raw.githubusercontent.com/{repo}/main/updates/control-center.xml", "Unexpected signed appcast URL")
+    for key in ("SURequireSignedFeed", "SURequireFeedBundleIdentifier", "SUVerifyUpdateBeforeExtraction"):
+        require(metadata.get(key) is True, f"{key} must be true")
+    require(metadata.get("SUAllowsPackageUpdates") is False, "Package updates must be disabled")
+    require(metadata.get("SUAllowsKeyRotationBeforeExtraction") is False, "Key rotation before extraction must be disabled")
+    expiration = metadata.get("SUSignedFeedFailureExpirationInterval")
+    require(type(expiration) is int and expiration == 0, "Signed feed validation must not expire")
+    expected_public = metadata.get("SUPublicEDKey")
+    require(canonical_base64(expected_public, 32), "Invalid embedded EdDSA public key")
     with tempfile.TemporaryDirectory(prefix="glowlogostudio-sign-") as tmp:
         stage = Path(tmp)
         # Hash exactly the private temporary SDK copy before extracting executables.
@@ -53,13 +84,13 @@ def main():
             digest = hashlib.sha256()
             for block in iter(lambda: stream.read(1024 * 1024), b""):
                 digest.update(block)
-        assert digest.hexdigest() == PIN, "SDK digest mismatch"
+        require(digest.hexdigest() == PIN, "SDK digest mismatch")
         subprocess.run(["tar", "-xf", str(sdk_copy), "-C", str(stage), "./bin/generate_keys", "./bin/sign_update"], check=True)
         public = subprocess.check_output([str(stage / "bin/generate_keys"), "--account", args.account, "-p"], text=True).strip()
-        assert public == metadata["SUPublicEDKey"], "Keychain public key does not match app"
+        require(canonical_base64(public, 32) and public == expected_public, "Keychain public key does not match app")
         tool = [str(stage / "bin/sign_update"), "--account", args.account]
         signature = subprocess.check_output(tool + ["-p", str(archive)], text=True).strip()
-        assert re.fullmatch(r"[A-Za-z0-9+/]{86}==", signature)
+        require(canonical_base64(signature, 64), "Invalid EdDSA archive signature")
         subprocess.run(tool + ["--verify", str(archive), signature], check=True)
         ET.register_namespace("sparkle", NS)
         rss = ET.Element("rss", {"version": "2.0"})
